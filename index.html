@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predictor de Gasto Eléctrico — Auditoría Estadística Local (Colombia)</title>
+
+  <!-- Tipografías solicitadas: Space Grotesk (títulos) y DM Sans (texto) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Hoja de estilos modular -->
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- Única biblioteca externa: simple-statistics v7.x por CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/simple-statistics@7.8.8/dist/simple-statistics.min.js" defer></script>
+
+  <!-- Módulos de la aplicación (cargados con defer para funcionar tanto en file:// como en GitHub Pages) -->
+  <script src="js/config.js" defer></script>
+  <script src="js/estadistica.js" defer></script>
+  <script src="js/grafico.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+
+  <header>
+    <div class="container header-top">
+      <div class="header-title">
+        <h1>Predictor de Gasto Eléctrico</h1>
+        <p>Auditoría estadística y proyección de consumo mensual (kWh y COP) para hogares colombianos. Procesamiento 100% en tu navegador.</p>
+      </div>
+      <div class="privacy-pill" title="Cero telemetría, cero cookies, cero envíos por red">
+        <span>🔒</span> Sin servidor · Memoria volátil local
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. AVISO DE PRIVACIDAD Y CONSENTIMIENTO -->
+    <section class="card legal-card" aria-labelledby="titulo-privacidad">
+      <div class="card-header">
+        <h2 class="step-title" id="titulo-privacidad">
+          <span class="step-number">1</span>
+          Aviso de Privacidad y Consentimiento (Habeas Data)
+        </h2>
+        <span class="badge badge-high">Ley 1581 de 2012 · Decreto 1377 de 2013</span>
+      </div>
+      <p class="legal-text">
+        En cumplimiento de la <strong>Ley Estatutaria 1581 de 2012</strong> y el <strong>Decreto Reglamentario 1377 de 2013</strong> de la República de Colombia sobre protección de datos personales, te informamos que los consumos de energía que ingreses o cargues en esta herramienta se procesan <strong>exclusivamente en la memoria RAM temporal de tu navegador</strong>. No se envían datos a ningún servidor externo (sin <code>fetch</code> ni <code>XHR</code>), ni se almacenan en <code>localStorage</code>, cookies o servicios de analítica. Al cerrar la pestaña o pulsar <em>"Borrar datos"</em>, toda la información desaparece irremediablemente.
+      </p>
+      <label class="consent-box" for="check-consentimiento">
+        <input type="checkbox" id="check-consentimiento" />
+        <span>
+          Otorgo mi <strong>consentimiento previo, expreso e informado</strong> para el tratamiento local y transitorio de mis datos de consumo energético con fines exclusivos de auditoría estadística y simulación tarifaria en este dispositivo.
+        </span>
+      </label>
+    </section>
+
+    <!-- 2. INGESTA LOCAL Y PARÁMETROS -->
+    <section class="card" aria-labelledby="titulo-ingesta">
+      <div class="card-header">
+        <h2 class="step-title" id="titulo-ingesta">
+          <span class="step-number">2</span>
+          Ingesta Local de Consumo (kWh) y Parámetros
+        </h2>
+        <button type="button" id="btn-borrar" class="btn-danger" disabled>
+          🗑️ Borrar datos
+        </button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="input-datos">
+            Pega o escribe filas en formato <code>mes,kWh</code> (una por línea):
+          </label>
+          <textarea
+            id="input-datos"
+            placeholder="Ejemplo:&#10;2025-01,172&#10;2025-02,176&#10;2025-03,181"
+            disabled
+          ></textarea>
+          <div class="btn-row">
+            <button type="button" id="btn-ejemplo" class="btn-secondary" disabled>
+              ⚡ Cargar datos de ejemplo
+            </button>
+            <button type="button" id="btn-procesar" class="btn-primary" disabled>
+              📊 Auditar y Proyectar
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div style="margin-bottom: 1rem;">
+            <label class="field-label" for="input-archivo">
+              O carga un archivo local <code>.csv</code> o <code>.json</code> (carpeta <code>data/</code> o tu PC):
+            </label>
+            <input type="file" id="input-archivo" accept=".csv,.json,.txt" disabled />
+            <p class="metric-sub" style="margin-top: 0.35rem;">
+              CSV: columnas <code>mes,kWh</code>. JSON: arreglo de objetos <code>[{"mes":"2025-01","kwh":172}]</code>.
+            </p>
+          </div>
+
+          <div class="grid-2" style="gap: 0.85rem;">
+            <div>
+              <label class="field-label" for="input-tarifa">
+                Tarifa unitaria (COP / kWh):
+              </label>
+              <input type="number" id="input-tarifa" value="920" min="1" step="10" disabled />
+              <p class="metric-sub">Valor editable según tu comercializador (ej. Enel, EPM, Celsia, Air-e).</p>
+            </div>
+
+            <div>
+              <label class="field-label" for="input-semilla">
+                Semilla PRNG (mulberry32):
+              </label>
+              <input type="number" id="input-semilla" value="1581" step="1" disabled />
+              <p class="metric-sub">Garantiza que la partición 80/20 sea 100% reproducible.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: 0.85rem; margin-top: 0.85rem;">
+            <div>
+              <label class="field-label" for="input-lectura-parcial">
+                Consumo acumulado mes actual (kWh, opcional):
+              </label>
+              <input type="number" id="input-lectura-parcial" placeholder="Ej. 115" min="0" step="1" disabled />
+            </div>
+            <div>
+              <label class="field-label" for="input-dias-transcurridos">
+                Días transcurridos del ciclo (1-30, opcional):
+              </label>
+              <input type="number" id="input-dias-transcurridos" placeholder="Ej. 15" min="1" max="30" step="1" disabled />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DEPURACIÓN DE DATOS -->
+    <section id="seccion-depuracion" class="card hidden" aria-labelledby="titulo-depuracion">
+      <div class="card-header">
+        <h2 class="step-title" id="titulo-depuracion">
+          <span class="step-number">3</span>
+          Depuración y Control de Calidad de la Muestra
+        </h2>
+        <span id="badge-depuracion" class="badge badge-high"></span>
+      </div>
+      <div id="contenido-depuracion"></div>
+    </section>
+
+    <!-- PANEL DE RESULTADOS (Pasos 4 al 10, visibles cuando n >= 8) -->
+    <div id="panel-resultados" class="hidden" style="display: grid; gap: 1.5rem;">
+
+      <!-- 4. ESTADÍSTICA DESCRIPTIVA -->
+      <section class="card" aria-labelledby="titulo-descriptiva">
+        <div class="card-header">
+          <h2 class="step-title" id="titulo-descriptiva">
+            <span class="step-number">4</span>
+            Estadística Descriptiva del Historial
+          </h2>
+          <span class="metric-sub">Calculado con <code>simple-statistics</code></span>
+        </div>
+        <div class="metrics-grid" id="grid-descriptiva"></div>
+      </section>
+
+      <!-- 5, 6 y 7. PARTICIÓN 80/20, MODELO LINEAL Y CALIDAD DEL AJUSTE -->
+      <div class="grid-2">
+        <section class="card" aria-labelledby="titulo-modelo">
+          <div class="card-header">
+            <h2 class="step-title" id="titulo-modelo">
+              <span class="step-number">5–6</span>
+              Partición 80/20 y Regresión Lineal
+            </h2>
+          </div>
+          <div id="contenido-particion-modelo"></div>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-calidad">
+          <div class="card-header">
+            <h2 class="step-title" id="titulo-calidad">
+              <span class="step-number">7</span>
+              Calidad del Ajuste en Prueba (20%)
+            </h2>
+            <span id="semaforo-r2" class="badge"></span>
+          </div>
+          <div id="contenido-calidad"></div>
+        </section>
+      </div>
+
+      <!-- 8. PROYECCIÓN DE CONSUMO Y FACTURA EN COP -->
+      <section class="card" aria-labelledby="titulo-proyeccion">
+        <div class="card-header">
+          <h2 class="step-title" id="titulo-proyeccion">
+            <span class="step-number">8</span>
+            Proyección de Consumo (kWh) y Factura Estimada (COP)
+          </h2>
+        </div>
+        <div class="grid-3" id="grid-proyeccion"></div>
+      </section>
+
+      <!-- 10. GRÁFICO NATIVO EN CANVAS -->
+      <section class="card" aria-labelledby="titulo-grafico">
+        <div class="card-header">
+          <h2 class="step-title" id="titulo-grafico">
+            <span class="step-number">10</span>
+            Gráfico de Consumo Real, Regresión, Proyección y Anomalías
+          </h2>
+          <span class="metric-sub">Pasa el cursor sobre cualquier punto para ver el detalle</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="lienzo-grafico" aria-label="Gráfico estadístico de consumo eléctrico"></canvas>
+          <div id="tooltip-grafico" class="chart-tooltip hidden"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span> Entrenamiento (80%)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Prueba (20%)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#0f172a; border-radius:2px; height:4px;"></span> Recta de Regresión</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span> Proyección (Próximo mes)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#dc2626; box-shadow:0 0 0 3px #fecaca;"></span> Anomalía (|z| &gt; 2)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. DETECCIÓN DE ANOMALÍAS (Z-SCORE) -->
+      <section class="card" aria-labelledby="titulo-anomalias">
+        <div class="card-header">
+          <h2 class="step-title" id="titulo-anomalias">
+            <span class="step-number">9</span>
+            Auditoría de Anomalías por Puntaje Estándar (Z-Score)
+          </h2>
+          <span id="resumen-anomalias" class="badge"></span>
+        </div>
+        <p class="metric-sub" style="margin-bottom: 0.75rem;">
+          Se evalúa <code>z = (x - media) / desviación_estándar</code> mediante <code>ss.zScore</code>. Cualquier registro con <strong>|z| &gt; 2</strong> se marca en alerta por <strong>posible fuga, daño o cobro atípico</strong>.
+        </p>
+        <div id="alerta-anomalias-banner"></div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Índice (x)</th>
+                <th>Periodo / Mes</th>
+                <th>Conjunto</th>
+                <th>Consumo Real (kWh)</th>
+                <th>Estimado Modelo (kWh)</th>
+                <th>Puntaje Z</th>
+                <th>Diagnóstico</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-anomalias-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- LIMITACIONES VISIBLES EN LA INTERFAZ -->
+    <section class="card limits-card" aria-labelledby="titulo-limites">
+      <div class="card-header" style="border-bottom-color: #fde68a;">
+        <h2 class="step-title" id="titulo-limites">
+          <span>⚠️</span> Límites del Modelo
+        </h2>
+        <span class="badge badge-medium">Transparencia Estadística</span>
+      </div>
+      <p style="font-size: 0.94rem; color: #78350f;">
+        <strong>Limitación estructural:</strong> Una recta de regresión lineal simple (ŷ = m·x + b) modela únicamente la tendencia secular promedio y <strong>no captura bien patrones estacionales no lineales</strong> (como vacaciones escolares, alumbrados o reuniones de diciembre, temporadas de calor extremo por el fenómeno de El Niño o cambios bruscos en el número de habitantes del hogar).
+      </p>
+      <p style="font-size: 0.92rem; color: #92400e; margin-top: 0.55rem;">
+        <strong>Mejoras futuras sugeridas:</strong> Para capturar estacionalidad y variables exógenas se recomienda evolucionar hacia una <strong>regresión multivariable</strong> (incorporando temperatura media mensual, días facturados del ciclo y variables <em>dummy</em> festivas) y métodos de <strong>suavizado exponencial</strong> (como Holt-Winters con componente estacional). Asimismo, recuerda la regla metodológica: <em>"Un modelo con alta exactitud en pocos datos no es creíble"</em>.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="container">
+    MVP Predictor de Gasto Eléctrico · Arquitectura modular (HTML5 + CSS3 + JS + <code>simple-statistics v7</code>) · Procesamiento 100% local en el navegador.
+  </footer>
+
+</body>
+</html>

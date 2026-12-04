@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ejemplo Simple Statistics — Regresión Lineal</title>
+  <style>
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0f172a;
+      color: #e2e8f0;
+      padding: 2rem;
+      margin: 0;
+    }
+    .card {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    h1 {
+      color: #10b981;
+      font-size: 1.4rem;
+      margin-top: 0;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+    pre {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 1rem;
+      color: #38bdf8;
+      font-family: Consolas, monospace;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      background: #059669;
+      color: white;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+  </style>
+
+  <!-- Mapeo para que el navegador resuelva "simple-statistics" nativamente vía CDN -->
+  <script type="importmap">
+  {
+    "imports": {
+      "simple-statistics": "https://cdn.jsdelivr.net/npm/simple-statistics@7.8.8/+esm"
+    }
+  }
+  </script>
+
+  <!-- Interceptar console.log para mostrarlo en pantalla además de la consola F12 -->
+  <script>
+    window.logsSalida = [];
+    const origLog = console.log;
+    const origTable = console.table;
+    console.log = function(...args) {
+      origLog(...args);
+      const str = args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : a).join(' ');
+      window.logsSalida.push(str);
+      const visor = document.getElementById('salida');
+      if (visor) visor.textContent = window.logsSalida.join('\n');
+    };
+    console.table = function(arr) {
+      origTable(arr);
+      console.log(arr);
+    };
+  </script>
+
+  <!-- Ejecuta directamente el archivo ejemplo.js como módulo ES -->
+  <script type="module" src="ejemplo.js"></script>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">Ejemplo Standalone</span>
+    <h1>Salida del Script (ejemplo.js)</h1>
+    <p>Este archivo ejecuta tu código con <code>simple-statistics</code>. También puedes abrir la consola del navegador con <strong>F12</strong>.</p>
+    <pre id="salida">Cargando y ejecutando ejemplo.js...</pre>
+  </div>
+</body>
+</html>
+

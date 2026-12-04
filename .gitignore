@@ -1,0 +1,22 @@
+# Variables de entorno
+.env
+.env.*
+
+# Dependencias
+node_modules/
+venv/
+
+# Compilación y producción
+dist/
+build/
+
+# Logs y caché
+*.log
+.cache/
+__pycache__/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

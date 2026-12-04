@@ -1,0 +1,13 @@
+{
+  "name": "proyecto-stormcounter-ejemplo",
+  "version": "1.0.0",
+  "description": "Ejemplo de regresión lineal con simple-statistics",
+  "type": "module",
+  "main": "ejemplo.js",
+  "scripts": {
+    "start": "node ejemplo.js"
+  },
+  "dependencies": {
+    "simple-statistics": "^7.12.1"
+  }
+}
